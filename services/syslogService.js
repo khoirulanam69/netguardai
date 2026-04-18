@@ -8,15 +8,9 @@ const highQueue = [];
 const normalQueue = [];
 
 let logHandler = null;
-let processed = 0;
 let isProcessing = false;
 const IMPORTANT_KEYWORDS = /(login|failure|error|firewall|invalid)/;
 const BATCH_SIZE = 10;
-
-setInterval(() => {
-  console.log(`Processed logs/sec: ${processed}`);
-  processed = 0;
-}, 1000);
 
 setInterval(async () => {
   const totalQueueLength = getQueueLength();
@@ -57,7 +51,6 @@ setInterval(async () => {
       batch.map(async (item) => {
         try {
           await logHandler(item);
-          processed++;
         } catch (err) {
           console.error("Handler error:", err);
         }
