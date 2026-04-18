@@ -155,8 +155,4 @@ setInterval(() => {
   }
 }, 60000);
 
-setInterval(() => {
-  console.log(`Queue size: ${getQueueLength()}`);
-}, 10000);
-
 module.exports = { startSyslogServer };

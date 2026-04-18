@@ -137,10 +137,6 @@ function sendAlertQueue(data) {
 }
 
 setInterval(() => {
-  console.log(`📊 Queue: ${queue.length} | Processing: ${isProcessing}`);
-}, 10000);
-
-setInterval(() => {
   const now = Date.now();
 
   for (let [msg, time] of recentMessages) {
