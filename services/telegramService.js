@@ -35,11 +35,14 @@ function formatMessage(data) {
   if (data.type === "brute_force") emoji = "🚫";
   if (data.type === "port_scan") emoji = "🛑";
 
-  return `${emoji} *SECURITY ALERT*
-Device: ${data.device || "-"}
-IP: ${data.ip}
-Type: ${data.type}
-Time: ${new Date().toLocaleString()}`;
+  return `
+${emoji} <b>SECURITY ALERT</b>
+━━━━━━━━━━━━━━
+<b>Device:</b> ${data.device || "-"}
+<b>IP:</b> ${data.ip}
+<b>Type:</b> ${data.type}
+<b>Time:</b> ${new Date().toLocaleString()}
+`;
 }
 
 const recentMessages = new Map();
@@ -68,7 +71,7 @@ async function sendAlert(message) {
         {
           chat_id: config.telegram.chatId,
           text: message,
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
         },
         {
           timeout: 15000,
@@ -76,11 +79,23 @@ async function sendAlert(message) {
         },
       );
 
-      console.log("✅ Telegram sent:", message);
+      console.log("✅ Telegram sent");
       return res.data;
     } catch (err) {
+      const errorCode = err.response?.status;
       const errorData = err.response?.data;
 
+      // ❌ ERROR YANG TIDAK PERLU RETRY
+      if (
+        errorCode === 400 || // bad request
+        errorCode === 403 || // forbidden
+        errorCode === 404 // not found
+      ) {
+        console.error("❌ Telegram fatal error:", errorData);
+        return; // STOP total
+      }
+
+      // ⏳ RETRY ONLY FOR NETWORK / RATE LIMIT
       let waitTime = 2000 * (retry + 1);
 
       if (errorData?.error_code === 429) {

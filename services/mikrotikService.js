@@ -69,7 +69,7 @@ async function connectMikrotik(device) {
     }
 
     const conn = new RouterOSAPI({
-      host: device.ip,
+      host: device.management_ip,
       user: device.user,
       password: device.pass,
       port: device.port || 8728,
