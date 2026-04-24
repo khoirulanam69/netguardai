@@ -2,7 +2,14 @@ const pool = require("../config/db");
 
 const recentLogs = new Map();
 
-const VALID_TYPES = ["login_fail", "scan", "ddos"];
+const VALID_TYPES = [
+  "login_fail",
+  "scan",
+  "ddos",
+  "firewall",
+  "connection",
+  "unknown",
+];
 
 function normalizeType(type) {
   return VALID_TYPES.includes(type) ? type : "unknown";
@@ -28,6 +35,43 @@ function isValidIP(ip) {
   return regex.test(ip);
 }
 
+function mapSeverity(type, confidence) {
+  if (type === "login_fail" && confidence > 0.8) return "medium";
+  if (type === "scan") return "medium";
+  if (type === "ddos") return "high";
+  return "low";
+}
+
+async function getStats24h() {
+  try {
+    const result = await pool.query(`
+      SELECT 
+        COUNT(*) as total,
+        COUNT(DISTINCT ip) as unique_ips,
+        SUM(CASE WHEN severity = 'high' THEN 1 ELSE 0 END) as high_risk
+      FROM logs
+      WHERE created_at > NOW() - INTERVAL '24 hours'
+    `);
+
+    return result.rows[0];
+  } catch (err) {
+    console.error("❌ stats error:", err.message);
+    return null;
+  }
+}
+
+async function getTopIPs() {
+  const result = await pool.query(`
+    SELECT ip, COUNT(*) as total
+    FROM logs
+    GROUP BY ip
+    ORDER BY total DESC
+    LIMIT 10
+  `);
+
+  return result.rows;
+}
+
 async function saveLog(data) {
   try {
     if (!data || !data.ip) return false;
@@ -41,15 +85,19 @@ async function saveLog(data) {
 
     if (isDuplicate(data.ip, type)) return false;
 
+    const severity = mapSeverity(type, data.confidence);
+
     await pool.query(
-      `INSERT INTO logs (ip, type, device, raw, severity)
-       VALUES ($1, $2, $3, $4, $5)`,
+      `INSERT INTO logs (ip, type, device, raw, severity, category, confidence)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
         data.ip,
         type,
         data.device || "unknown",
         data.raw || "",
-        data.severity || "low",
+        severity || "low",
+        data.category || "other",
+        data.confidence || 0,
       ],
     );
 

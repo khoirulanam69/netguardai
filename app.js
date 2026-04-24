@@ -10,6 +10,7 @@ const { getDeviceByIP } = require("./utils/deviceHelper");
 const { saveLog } = require("./services/dbService");
 const { isLocalIP } = require("./utils/ipUtils");
 const { runUnblockWorker } = require("./workers/unblockWorker");
+const { processActivity } = require("./services/activityService");
 const auth = require("./middleware/auth");
 const devices = require("./config/devices");
 const whitelist = require("./config/whitelist");
@@ -33,7 +34,7 @@ app.use(helmet());
 
 app.use("/api", auth, apiRoutes);
 
-app.listen(3000, () => {
+app.listen(3000, "127.0.0.1", () => {
   console.log("🚀 API running on http://localhost:3000");
 });
 console.log("🚀 Network Defense ACTIVE...");
@@ -202,6 +203,8 @@ async function main() {
         // ==============================
         // DETECTION
         // ==============================
+        const activity = processActivity(parsed);
+
         const threat = detect(parsed);
         if (!threat) return;
 
